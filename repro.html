@@ -1,0 +1,214 @@
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Fonts & Icons -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Holtwood+One+SC&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.14.0/css/all.min.css">
+
+    <title>Radio Player</title>
+
+    <style>
+        /* Evitar selección */
+        html, body, .player-container, .player-container * {
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100vh;
+            background: #000;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            text-shadow: 0 0 20px #000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+.player-container {
+    width: 420px;
+    background: url("https://xatimg.com/image/Bj0vbPfmp1oC.png") no-repeat center center;
+    background-size: cover;
+    backdrop-filter: blur(3px);
+    padding: 25px;
+    border-radius: 15px;
+
+    /* ⭐ NEÓN CELESTE SUAVE (más elegante) */
+    border: 2px solid rgba(0, 132, 255, 0.5);
+    box-shadow:
+        0 0 6px rgba(0, 255, 255, 0.35),
+        0 0 15px rgba(0, 255, 255, 0.25),
+        0 0 25px rgba(0, 255, 255, 0.18);
+
+    text-align: center;
+    animation: fadeIn 1s ease-in-out;
+    position: relative;
+    overflow: hidden;
+}
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .float-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 260px;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 3;
+        }
+
+        .bubble, .music {
+            position: absolute;
+            animation: moveBubble linear forwards;
+            opacity: 0.95;
+            pointer-events: none;
+        }
+
+        .bubble {
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255,255,255,0.9), rgba(255,255,255,0.05));
+            filter: blur(4px);
+        }
+
+        .music {
+            font-size: 30px;
+            color: rgba(255,255,255,0.95);
+            text-shadow: 0 0 6px rgba(255,255,255,1);
+        }
+
+        @keyframes moveBubble {
+            0% { transform: translateY(0) translateX(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-170px) translateX(60px) rotate(180deg); opacity: 0; }
+        }
+
+        .buttons button {
+            padding: 10px 25px;
+            font-size: 1.2rem;
+            margin: 0 5px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            background: rgba(0, 0, 0, 0.5);
+            color: #fff;
+            transition: 0.2s;
+        }
+
+        .buttons button:hover {
+            transform: scale(1.08);
+        }
+
+        .volume-control input[type=range] {
+            width: 70%;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="player-container">
+
+        <!-- ESFERAS + NOTAS -->
+        <div class="float-overlay" id="floatOverlay"></div>
+
+        <h2 class="radio-name"></h2>
+
+        <div style="margin-top: 300px;"></div>
+
+        <p class="status">
+            <i class="fas fa-info-circle"></i> 
+            <span class="text">Autoplay activado...</span>
+        </p>
+
+        <audio id="player" src="https://stream-175.zeno.fm/u3mxtsh3r98uv" autoplay></audio>
+
+        <div class="buttons">
+            <button id="play"><i class="fas fa-play"></i> Play</button>
+            <button id="pause"><i class="fas fa-pause"></i> Pause</button>
+            <button id="stop"><i class="fas fa-stop"></i> Stop</button>
+        </div>
+
+        <div class="volume-control">
+            <i class="fas fa-volume-up"></i>
+            <input type="range" id="vol" value="75" max="100">
+            <span class="vol-display">75%</span>
+        </div>
+    </div>
+
+<script>
+    const player = document.getElementById("player");
+    const statusText = document.querySelector(".status .text");
+    const volDisplay = document.querySelector(".vol-display");
+
+    player.volume = 0.75;
+
+    player.play().then(() => {
+        statusText.innerHTML = "Reproduciendo...";
+    }).catch(() => {
+        statusText.innerHTML = "Haz clic en Play (autoplay bloqueado)";
+    });
+
+    document.getElementById("play").onclick = () => {
+        player.play();
+        statusText.innerHTML = "Reproduciendo...";
+    };
+
+    document.getElementById("pause").onclick = () => {
+        player.pause();
+        statusText.innerHTML = "Pausado";
+    };
+
+    document.getElementById("stop").onclick = () => {
+        player.pause();
+        player.currentTime = 0;
+        statusText.innerHTML = "Detenido";
+    };
+
+    document.getElementById("vol").oninput = (e) => {
+        let v = e.target.value;
+        player.volume = v / 100;
+        volDisplay.textContent = v + "%";
+    };
+
+    /* ANIMACIONES */
+    const musicChars = ["♪", "♫", "♬", "♩", "♭", "♯", "𝄞"];
+
+    function spawnElement() {
+        const overlay = document.getElementById("floatOverlay");
+        const isMusic = Math.random() < 0.45;
+
+        const el = document.createElement("div");
+
+        if (isMusic) {
+            el.classList.add("music");
+            el.textContent = musicChars[Math.floor(Math.random() * musicChars.length)];
+            el.style.fontSize = (20 + Math.random() * 30) + "px";
+        } else {
+            el.classList.add("bubble");
+            let size = 12 + Math.random() * 50;
+            el.style.width = size + "px";
+            el.style.height = size + "px";
+        }
+
+        el.style.left = (20 + Math.random() * 360) + "px";
+        el.style.top = (200 + Math.random() * 40) + "px";
+        el.style.animationDuration = (1.2 + Math.random() * 1.6) + "s";
+
+        overlay.appendChild(el);
+
+        setTimeout(() => el.remove(), 2200);
+    }
+
+    setInterval(spawnElement, 140);
+</script>
+
+</body>
+</html>
